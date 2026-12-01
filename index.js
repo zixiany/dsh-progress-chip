@@ -53,8 +53,9 @@ const CALL_ID_RE = /^[A-Za-z0-9._:-]{1,200}$/
 
 const DEFAULTS = Object.freeze({
   enabled: true,
-  firstAt: 4,
-  gap: 8,
+  firstAt: 16,
+  gap: 16,
+  capNudges: false,
   maxNudges: 2,
   rootOnly: true,
 })
@@ -97,9 +98,10 @@ function clampInt(value, fallback, min, max) {
 function applySettings(target, source) {
   const input = source !== null && typeof source === 'object' ? source : {}
   if (typeof input.enabled === 'boolean') target.enabled = input.enabled
+  if (typeof input.capNudges === 'boolean') target.capNudges = input.capNudges
   target.firstAt = clampInt(input.firstAt, target.firstAt, 1, 100)
   target.gap = clampInt(input.gap, target.gap, 1, 100)
-  target.maxNudges = clampInt(input.maxNudges, target.maxNudges, 0, 10)
+  target.maxNudges = clampInt(input.maxNudges, target.maxNudges, 0, 50)
   return target
 }
 
@@ -522,7 +524,7 @@ export function apply(ctx, config) {
     trial.stepKey = stepKey
     trial.count += 1
     if (trial.count < trial.threshold) return
-    if (trial.nudges >= settings.maxNudges) return
+    if (settings.capNudges && trial.nudges >= settings.maxNudges) return
     // Queue only: the append itself belongs to the next step's preparation.
     pending.set(session.id, { threshold: trial.threshold })
     trial.nudges += 1

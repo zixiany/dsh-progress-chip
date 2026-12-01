@@ -43,6 +43,7 @@ window.__ModuleLoader__.load({
       'field.firstAt': '第一次提醒',
       'field.gap': '之后每次间隔',
       'field.maxNudges': '每轮最多',
+      'field.cap': '限制每轮次数',
       'unit.steps': '步',
       'unit.times': '次',
       'field.enabled': '启用',
@@ -51,6 +52,7 @@ window.__ModuleLoader__.load({
       'status.saving': '保存中…',
       'status.error': '保存失败',
       'hint.count': '「一步」指一批工具调用完成；模型只要在正文里说了话，计数就清零。纯思考不会触发。',
+      'hint.cap': '关掉「限制每轮次数」就不设上限：数到步数就提醒一次，多长的任务都照此循环。',
       'hint.scope': '只对前台对话生效；子智能体既看不到这个技能，也调不到这张卡片。',
       'hint.read': '小红点表示你还没点开过那张卡；点开即算已读，状态跟着对话记录存放。',
     }
@@ -71,6 +73,7 @@ window.__ModuleLoader__.load({
       'field.firstAt': 'First reminder',
       'field.gap': 'Then every',
       'field.maxNudges': 'Per turn, at most',
+      'field.cap': 'Cap reminders per turn',
       'unit.steps': 'steps',
       'unit.times': 'times',
       'field.enabled': 'Enabled',
@@ -79,6 +82,7 @@ window.__ModuleLoader__.load({
       'status.saving': 'Saving…',
       'status.error': 'Save failed',
       'hint.count': 'A step is one finished tool batch. Any assistant text resets the count; thinking alone never triggers a reminder.',
+      'hint.cap': 'With the cap off there is no limit: every time the count is reached, one reminder is sent, however long the task runs.',
       'hint.scope': 'Root conversations only: a subagent cannot see the skill or this card.',
       'hint.read': 'The red dot means you have not opened that card yet. Opening it marks it read, and the mark lives beside the conversation log.',
     }
@@ -301,6 +305,8 @@ window.__ModuleLoader__.load({
   font:12px/1 var(--ds-font-family-code);outline:none;text-align:right}
 .dpc-field input:focus{border-color:var(--dsw-alias-brand-primary)}
 .dpc-field-unit{font-size:11px;color:var(--dsw-alias-label-secondary)}
+.dpc-field-toggle{grid-template-columns:auto 1fr;gap:8px;cursor:pointer}
+.dpc-field-toggle input{width:14px;height:14px;padding:0;accent-color:var(--dsw-alias-brand-primary)}
 .dpc-page-foot{display:flex;align-items:center;gap:10px;color:var(--dsw-alias-label-secondary);font-size:11px}
 .dpc-page-notes{display:flex;flex-direction:column;gap:4px;color:var(--dsw-alias-label-secondary);
   font-size:11px;line-height:1.6}
@@ -426,7 +432,7 @@ window.__ModuleLoader__.load({
         // Settings surface
         // -----------------------------------------------------------------
         function NumberField(props) {
-          const { label, unit, value, min, max, onCommit } = props
+          const { label, unit, value, min, max, onCommit, disabled } = props
           const [draft, setDraft] = React.useState(String(value))
           React.useEffect(() => { setDraft(String(value)) }, [value])
           return h('label', { className: 'dpc-field' }, [
@@ -438,6 +444,7 @@ window.__ModuleLoader__.load({
               max,
               step: 1,
               value: draft,
+              disabled: disabled === true,
               'aria-label': label,
               onChange: (event) => {
                 setDraft(event.target.value)
@@ -491,6 +498,7 @@ window.__ModuleLoader__.load({
                       enabled: next.enabled,
                       firstAt: next.firstAt,
                       gap: next.gap,
+                      capNudges: next.capNudges === true,
                       maxNudges: next.maxNudges,
                     }),
                   })
@@ -502,7 +510,7 @@ window.__ModuleLoader__.load({
             }, 250)
           }
 
-          const current = value ?? { enabled: true, firstAt: 4, gap: 8, maxNudges: 2 }
+          const current = value ?? { enabled: true, firstAt: 16, gap: 16, capNudges: false, maxNudges: 2 }
           const ready = value !== null
           const statusText = status === 'loading'
             ? pageT('status.loading')
@@ -534,6 +542,18 @@ window.__ModuleLoader__.load({
               className: 'dpc-fields',
               'data-off': current.enabled === true ? 'false' : 'true',
             }, [
+              h('label', { key: 'cap', className: 'dpc-field dpc-field-toggle' }, [
+                h('input', {
+                  key: 'box',
+                  type: 'checkbox',
+                  checked: current.capNudges === true,
+                  'aria-label': pageT('field.cap'),
+                  onChange: (event) => {
+                    if (ready) save(Object.assign({}, current, { capNudges: event.target.checked === true }))
+                  },
+                }),
+                h('span', { key: 'name', className: 'dpc-field-name' }, pageT('field.cap')),
+              ]),
               h(NumberField, {
                 key: 'firstAt',
                 label: pageT('field.firstAt'),
@@ -558,7 +578,8 @@ window.__ModuleLoader__.load({
                 unit: pageT('unit.times'),
                 value: current.maxNudges,
                 min: 0,
-                max: 10,
+                max: 50,
+                disabled: current.capNudges !== true,
                 onCommit: (next) => { if (ready) save(Object.assign({}, current, { maxNudges: next })) },
               }),
             ]),
@@ -567,6 +588,7 @@ window.__ModuleLoader__.load({
             ]),
             h('div', { key: 'notes', className: 'dpc-page-notes' }, [
               h('span', { key: 'count' }, pageT('hint.count')),
+              h('span', { key: 'cap' }, pageT('hint.cap')),
               h('span', { key: 'scope' }, pageT('hint.scope')),
               h('span', { key: 'read' }, pageT('hint.read')),
             ]),

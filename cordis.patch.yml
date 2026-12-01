@@ -3,7 +3,8 @@
       name: dsh-progress-chip
       config:
         enabled: true
-        firstAt: 4
-        gap: 8
+        firstAt: 16
+        gap: 16
+        capNudges: false
         maxNudges: 2
         rootOnly: true

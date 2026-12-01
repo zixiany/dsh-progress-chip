@@ -13,10 +13,9 @@ the Chat view.
 
 1. **Counts steps.** One step is one finished tool batch. Any assistant text the
    user can read resets the count; pure thinking never triggers a reminder.
-2. **Reminds once, then backs off.** After `firstAt` (default 4) counted steps
-   the model receives one short, skippable reminder; after another `gap`
-   (default 8) steps it may receive a second; `maxNudges` (default 2) caps the
-   turn.
+2. **Reminds on a fixed rhythm.** After `firstAt` (default 16) counted steps the
+   model receives one short, skippable reminder, then one more every `gap`
+   (default 16) steps. There is no per-turn cap unless you turn `capNudges` on.
 3. **Turns the answer into a card.** The model calls `progress_report` with
    `done` / `doing` / `next`. The call renders as a full-width card with a brand
    rail, the current line visible while collapsed, the three sections inside,
@@ -50,9 +49,9 @@ dsh plugin add .
 ```
 
 Or, in the Web GUI, open **Plugins** → **Add plugin** and point it at this
-directory. The bundle row ships with `firstAt: 4`, `gap: 8`, `maxNudges: 2`; the
-settings page overrides them at runtime and persists to `settings.json` in this
-package directory (git-ignored).
+directory. The bundle row ships with `firstAt: 16`, `gap: 16`, `capNudges:
+false`; the settings page overrides them at runtime and persists to
+`settings.json` in this package directory (git-ignored).
 
 ## Configure
 
@@ -60,9 +59,10 @@ package directory (git-ignored).
 
 | Field | Default | Meaning |
 |---|---|---|
-| `firstAt` | `4` | Counted steps before the first reminder |
-| `gap` | `8` | Counted steps between later reminders |
-| `maxNudges` | `2` | Reminders per turn; `0` disables them |
+| `firstAt` | `16` | Counted steps before the first reminder |
+| `gap` | `16` | Counted steps between later reminders |
+| `capNudges` | `false` | Cap reminders per turn; off means no limit |
+| `maxNudges` | `2` | Reminders per turn, used only while `capNudges` is on |
 | `enabled` | `true` | Master switch |
 
 The same values, written by the settings page, live in `settings.json` beside

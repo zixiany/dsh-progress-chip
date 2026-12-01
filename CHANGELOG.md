@@ -6,6 +6,11 @@ All notable changes to this package.
 
 - The Chinese README is now `README.md`, so GitHub and npm show it first; the English
   text moved to `README.en.md`.
+- Default `firstAt` and `gap` are now `16` steps each, matching what holds up in
+  longer real sessions.
+- The per-turn cap is opt-in: `capNudges` defaults to `false`, so reminders keep
+  coming on the fixed rhythm however long a turn runs. `maxNudges` only applies
+  while `capNudges` is on, and its settings field is disabled otherwise.
 
 ## 0.1.0
 
