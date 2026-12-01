@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Progress chip",
+    "description": "Turns a three-part progress report into a small clickable chip in the Chat view. When a conversation works several tool steps without any user-facing text, the model receives one short, skippable reminder and can answer with that chip; subagents never see the skill or the tool."
+  }
+}

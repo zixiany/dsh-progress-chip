@@ -1,0 +1,9 @@
+- insert:
+    - id: progress-chip
+      name: dsh-progress-chip
+      config:
+        enabled: true
+        firstAt: 4
+        gap: 8
+        maxNudges: 2
+        rootOnly: true
