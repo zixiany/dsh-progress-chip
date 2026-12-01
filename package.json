@@ -1,6 +1,6 @@
 {
   "name": "dsh-progress-chip",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turns a three-part progress report into a clickable card in the DeepSeek Harness Chat view, and reminds the model when it has worked several tool steps without telling the user anything",
   "license": "GPL-3.0-or-later",
   "author": "zixiany <312738813@qq.com>",
@@ -36,7 +36,7 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
-    "README.zh.md",
+    "README.en.md",
     "CHANGELOG.md",
     "LICENSE"
   ],

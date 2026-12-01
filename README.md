@@ -1,91 +1,54 @@
-# dsh-progress-chip
+# 进度卡（dsh-progress-chip）
 
-English | [中文](README.zh.md)
+[English](README.en.md) | 中文
 
-A DeepSeek Harness plugin. When a conversation keeps running tool steps without
-ever showing the user anything, the plugin reminds the model once, the model
-writes three short sentences, and those sentences become one clickable card in
-the Chat view.
+一个 DeepSeek Harness 插件。当一轮对话连续做了很多步工具活、却一直没跟你说过话时，它会提醒模型汇报一次；模型写三句话，这三句话就变成对话里一张可点开的卡片。
 
-![Progress chip](icon.svg)
+## 它做什么
 
-## What it does
+1. **数步数。** 一批工具调用完成算一步；模型只要在正文里说了话，计数清零；纯思考不会触发。
+2. **提醒一次，然后放慢。** 连续 `firstAt`（默认 4）步后收到第一条可跳过的提醒；再隔 `gap`（默认 8）步可能收到第二条；每轮上限 `maxNudges`（默认 2）。
+3. **把回答变成卡片。** 模型调用 `progress_report(done, doing, next)`，这次调用会渲染成一张通栏卡片：左侧品牌色竖条、收起时就能读到「正在做」那一句、点开是三段；你没点开过时，卡片上有一枚小红点。
+4. **已读状态跟着对话记录走。** 标记写在**会话日志旁边的同目录小文件**里，刷新不会把红点变回来，分叉出去的新对话自然从未读开始，而且完全不进模型上下文。
 
-1. **Counts steps.** One step is one finished tool batch. Any assistant text the
-   user can read resets the count; pure thinking never triggers a reminder.
-2. **Reminds once, then backs off.** After `firstAt` (default 4) counted steps
-   the model receives one short, skippable reminder; after another `gap`
-   (default 8) steps it may receive a second; `maxNudges` (default 2) caps the
-   turn.
-3. **Turns the answer into a card.** The model calls `progress_report` with
-   `done` / `doing` / `next`. The call renders as a full-width card with a brand
-   rail, the current line visible while collapsed, the three sections inside,
-   and a small red dot until that card has been opened.
-4. **Keeps the read marks with the conversation.** A mark is one small sidecar
-   file beside the Session's own persisted log, so a reload does not resurrect
-   the dots, a fork starts unread, and nothing enters the model's context.
+提醒是"先排队、再并入下一步"：它作为一条额外的用户消息加入下一个被接纳的步骤，和内置 `skill` 工具注入技能正文用的是同一个位置；绝不在会话事件回调里直接追加。
 
-The reminder is queue-only: it joins the next admitted step as one extra user
-message, the same seam the built-in `skill` tool uses to inject a loaded skill
-body. It is never appended from inside a session-event callback.
+## 子智能体看不到
 
-## Subagents never see it
+技能、工具和步进监听都注册在**前台**智能体自己的作用域上，子智能体一个也拿不到；计数逻辑也会跳过带父会话的会话。
 
-The skill, the tool and the step listener are registered on each **root**
-agent's own scoped context. A subagent gets none of them, and the counting path
-ignores any Session that has a parent.
+## 依赖
 
-## Requirements
+- 带 Web 界面的 DeepSeek Harness。
+- 宿主服务：`tools`、`skills`、`agents`、`sessions`、`sessionPersistence`、`connection`。缺任何一个插件都不会激活。
 
-- DeepSeek Harness with the Web GUI.
-- Host services: `tools`, `skills`, `agents`, `sessions`, `sessionPersistence`,
-  `connection`. The plugin stays inactive when one is missing.
+## 安装
 
-## Install
-
-From the repository directory:
+在这个仓库目录下：
 
 ```sh
 dsh plugin add .
 ```
 
-Or, in the Web GUI, open **Plugins** → **Add plugin** and point it at this
-directory. The bundle row ships with `firstAt: 4`, `gap: 8`, `maxNudges: 2`; the
-settings page overrides them at runtime and persists to `settings.json` in this
-package directory (git-ignored).
+或者打开 Web 界面的 **插件** → **添加插件**，选这个目录。默认值随包一起下发：`firstAt: 4`、`gap: 8`、`maxNudges: 2`；设置页会覆盖它们并写进本目录的 `settings.json`（已 git 忽略）。
 
-## Configure
+## 配置
 
-**Settings → 进度卡 / Progress chip**:
+**设置 → 进度卡**：
 
-| Field | Default | Meaning |
+| 字段 | 默认 | 含义 |
 |---|---|---|
-| `firstAt` | `4` | Counted steps before the first reminder |
-| `gap` | `8` | Counted steps between later reminders |
-| `maxNudges` | `2` | Reminders per turn; `0` disables them |
-| `enabled` | `true` | Master switch |
+| `firstAt` | `4` | 第几步发第一条提醒 |
+| `gap` | `8` | 之后每次的间隔 |
+| `maxNudges` | `2` | 每轮最多几条；设为 `0` 即关闭提醒 |
+| `enabled` | `true` | 总开关 |
 
-The same values, written by the settings page, live in `settings.json` beside
-`index.js`; the shipped row stays the fallback.
+## 已知限制
 
-## Files
+- 单次超长工具调用只算 1 步，一条跑 20 分钟的命令可能到不了阈值。
+- 已读标记是旁挂文件，不在会话日志里：只导出日志不会带上它。
+- 卡片是 Web 界面才有的渲染；其他客户端只会看到普通工具结果。
 
-| File | Role |
-|---|---|
-| `index.js` | Host half: counting, reminder injection, skill and tool registration, read marks, settings route |
-| `client.js` | Web half: the card and the settings page |
-| `cordis.patch.yml` | Bundle row and default configuration |
-| `locale/*.json` | Plugin-list title and description |
-| `icon.svg` | Plugin artwork |
+## 许可
 
-## Known limitations
-
-- One very long single tool call counts as one step, so a single 20-minute
-  command may not reach the threshold.
-- Read marks are a sidecar file, not part of the Session log itself: exporting
-  the log alone does not carry them.
-- The card is a Web-GUI surface. Other clients show the plain tool result.
-
-## License
-
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later，见 [LICENSE](LICENSE)。
